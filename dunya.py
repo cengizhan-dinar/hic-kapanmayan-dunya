@@ -109,12 +109,18 @@ def aci_farki(canli, x, y):
     fark = math.atan2(y - canli.y, x - canli.x) - canli.yon
     return math.atan2(math.sin(fark), math.cos(fark))
 
+def sikistir(sayi):
+    sayi = max(-50, min(50, sayi))
+    return 1 / (1 + math.exp(-sayi))
+
 def dusun(canli, yiyecekler):
     yemek = en_yakin_yemek(canli,yiyecekler)
     if yemek == None : return
     x,y = yemek
     aci = aci_farki(canli,x,y)
     canli.yon += canli.beyin * aci
+    uzaklik = math.hypot(x - canli.x, y - canli.y) / 100
+    canli.gaz = sikistir((canli.agirlik * uzaklik) + canli.taban)
     
 def ortalama_beyin(dunya):
     if len(dunya) == 0 : return 0
@@ -142,11 +148,14 @@ class Canli:
         self.sifaci = False
         self.yardim = 0
         self.beyin = 0
+        self.gaz = 1
+        self.agirlik = 0
+        self.taban = 0
 
     def ilerle(self):
         self.yon += random.uniform(-0.25, 0.25)
-        self.x = (self.x + math.cos(self.yon) * self.hiz) % GENISLIK
-        self.y = (self.y + math.sin(self.yon) * self.hiz) % YUKSEKLIK
+        self.x = (self.x + math.cos(self.yon) * (self.hiz * self.gaz)) % GENISLIK
+        self.y = (self.y + math.sin(self.yon) * (self.hiz * self.gaz)) % YUKSEKLIK
 
     def ye(self, yiyecekler):
         kalan = []
@@ -164,6 +173,8 @@ class Canli:
         yavru.sifaci = self.sifaci
         yavru.yardim = min(1, max(0, self.yardim + random.uniform(-0.1, 0.1)))
         yavru.beyin = self.beyin + random.uniform(-0.1, 0.1)
+        yavru.agirlik = self.agirlik + random.uniform(-0.3, 0.3)
+        yavru.taban = self.taban + random.uniform(-0.3,0.3)
         return yavru
 
 
@@ -185,7 +196,7 @@ def bir_adim(dunya, yiyecekler):
         dusun(canli,yiyecekler)
         canli.ilerle()
         canli.enerji -= YASAMANIN_BEDELI
-        canli.enerji -= HIZIN_FIYATI * canli.hiz ** 2
+        canli.enerji -= HIZIN_FIYATI * (canli.hiz * canli.gaz) ** 2
         yiyecekler = canli.ye(yiyecekler)
         yaslan(canli)
         if canli.enerji > COGALMA_ESIGI:
