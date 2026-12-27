@@ -92,6 +92,19 @@ def iyilestir(dunya):
                     sifaci.enerji -= IYILESTIRME_BEDELI
 
 
+def en_yakin_yemek(canli, yiyecekler):
+    if len(yiyecekler) == 0:
+        return None
+    en_yakin_yemek = None
+    en_yakin_yemek_uzakligi = float("inf")
+    for (x,y) in yiyecekler:
+        mevcut_uzaklik = ( x - canli.x) ** 2  + (y - canli.y) ** 2
+        if  mevcut_uzaklik < en_yakin_yemek_uzakligi:
+            en_yakin_yemek_uzakligi = mevcut_uzaklik
+            en_yakin_yemek = x,y
+    return en_yakin_yemek
+
+
 # ---------------------------------------------------------------
 # Canlı
 # ---------------------------------------------------------------
