@@ -20,7 +20,7 @@ YUKSEKLIK = 230
 YASAMANIN_BEDELI = 0.05     # her canlı her adımda bu kadar enerji harcar
 HIZIN_FIYATI = 0.004        # hızın karesiyle çarpılır
 YIYECEK_ENERJISI = 20
-YIYECEK_IHTIMALI = 0.3      # her adımda yeni yiyecek düşme ihtimali
+YIYECEK_IHTIMALI = 0.6      # her adımda yeni yiyecek düşme ihtimali
 COGALMA_ESIGI = 80
 FARK = 0.30                 # yavrunun hızı en çok %30 farklı olabilir
 YAS_SINIRI = 3000
@@ -104,7 +104,28 @@ def en_yakin_yemek(canli, yiyecekler):
             en_yakin_yemek = x,y
     return en_yakin_yemek
 
+def aci_farki(canli, x, y):
+    # Yemeğe dönmek için ne kadar dönmeli? 0: tam önünde, artı ya da eksi: iki yandan biri
+    fark = math.atan2(y - canli.y, x - canli.x) - canli.yon
+    return math.atan2(math.sin(fark), math.cos(fark))
 
+def dusun(canli, yiyecekler):
+    yemek = en_yakin_yemek(canli,yiyecekler)
+    if yemek == None : return
+    x,y = yemek
+    aci = aci_farki(canli,x,y)
+    canli.yon += canli.beyin * aci
+    
+def ortalama_beyin(dunya):
+    if len(dunya) == 0 : return 0
+    toplam_beyin = 0
+    for canli in dunya:
+        toplam_beyin += canli.beyin
+    return toplam_beyin / len(dunya)
+    
+    
+    
+    
 # ---------------------------------------------------------------
 # Canlı
 # ---------------------------------------------------------------
@@ -120,6 +141,7 @@ class Canli:
         self.hasta = 0
         self.sifaci = False
         self.yardim = 0
+        self.beyin = 0
 
     def ilerle(self):
         self.yon += random.uniform(-0.25, 0.25)
@@ -141,6 +163,7 @@ class Canli:
         yavru = Canli(self.x, self.y, yavru_hizi, self.enerji)
         yavru.sifaci = self.sifaci
         yavru.yardim = min(1, max(0, self.yardim + random.uniform(-0.1, 0.1)))
+        yavru.beyin = self.beyin + random.uniform(-0.1, 0.1)
         return yavru
 
 
@@ -159,6 +182,7 @@ def bir_adim(dunya, yiyecekler):
     hastalik_adimi(dunya)
     if IYILESTIRME_VAR : iyilestir(dunya)
     for canli in dunya:
+        dusun(canli,yiyecekler)
         canli.ilerle()
         canli.enerji -= YASAMANIN_BEDELI
         canli.enerji -= HIZIN_FIYATI * canli.hiz ** 2
@@ -269,7 +293,7 @@ class Pencere:
         hiz_yazisi = f"{hiz:.2f}" if hiz is not None else "Görev 2 bitince görünecek"
         sari = len([c for c in self.dunya if c.sifaci])
         mor = len([c for c in self.dunya if c.hasta > 0])
-        self.bilgi.config(text=f"Adım {self.adim}   Canlı {len(self.dunya)}   Ortalama hız: {hiz_yazisi}   Şifacı {sari}   Hasta {mor}")
+        self.bilgi.config(text=f"Adım {self.adim}   Canlı {len(self.dunya)}   Şifacı {sari}   Hasta {mor}   Ortalama hız: {hiz_yazisi}   Ortalama beyin: {ortalama_beyin(self.dunya):.2f}")
         self.grafik_ciz()
 
     def grafik_ciz(self):
